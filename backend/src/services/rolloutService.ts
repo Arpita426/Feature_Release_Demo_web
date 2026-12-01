@@ -8,6 +8,7 @@ export interface FeatureFlag {
   killSwitch?: boolean;
   targetingRules?: Record<string, any>;
   variables?: Record<string, any>;
+  evaluatedForUser?: string;
 }
 
 export interface RolloutFetchResult {
@@ -22,7 +23,7 @@ export interface RolloutFetchResult {
  * Fetches feature flag configurations from the Smart Feature Release Management platform.
  * Keeps SDK Key strictly on backend.
  */
-export async function fetchFeaturesFromRollout(): Promise<RolloutFetchResult> {
+export async function fetchFeaturesFromRollout(userId?: string): Promise<RolloutFetchResult> {
   const fetchedAt = new Date().toISOString();
 
   // 1. SDK key missing check
@@ -42,6 +43,7 @@ export async function fetchFeaturesFromRollout(): Promise<RolloutFetchResult> {
         Authorization: `Bearer ${config.rolloutSdkKey.trim()}`,
         'Content-Type': 'application/json',
       },
+      params: userId ? { userId } : undefined,
       timeout: 5000,
     });
 

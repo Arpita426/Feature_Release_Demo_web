@@ -1,6 +1,7 @@
 import React from 'react';
-import { X, RefreshCw, CheckCircle2, AlertCircle, Server, Key, Moon, Sparkles, HelpCircle } from 'lucide-react';
+import { X, RefreshCw, CheckCircle2, AlertCircle, Server, Moon, Sparkles, HelpCircle } from 'lucide-react';
 import { FeatureFlag } from '../types/feature';
+import { AuthUser } from '../types/auth';
 
 interface DebugPanelProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ interface DebugPanelProps {
   error: string | null;
   darkMode: boolean;
   newCheckout: boolean;
+  user: AuthUser;
 }
 
 export const DebugPanel: React.FC<DebugPanelProps> = ({
@@ -28,8 +30,12 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
   error,
   darkMode,
   newCheckout,
+  user,
 }) => {
   if (!isOpen) return null;
+
+  const darkModeFlag = features.find((f) => f.key === 'dark-mode');
+  const newCheckoutFlag = features.find((f) => f.key === 'new-checkout');
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -74,14 +80,20 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
                 <span className="detail-value">Demo Backend (.env)</span>
               </div>
               <div className="detail-item">
-                <span className="detail-label">Client Security</span>
-                <span className="detail-value secure">✓ Key Not Exposed</span>
+                <span className="detail-label">Authenticated User</span>
+                <span className="detail-value">{user.fullName} ({user.email})</span>
               </div>
               <div className="detail-item">
                 <span className="detail-label">Last Fetched</span>
                 <span className="detail-value">
                   {lastFetched ? lastFetched.toLocaleTimeString() : 'Never'}
                 </span>
+              </div>
+              <div className="detail-item" style={{ gridColumn: '1 / -1' }}>
+                <span className="detail-label">Rollout User ID (Read-Only Database ID)</span>
+                <code className="detail-value" style={{ fontSize: '12px', wordBreak: 'break-all' }}>
+                  {user.id}
+                </code>
               </div>
             </div>
 
@@ -123,6 +135,12 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
                 </p>
                 <div className="feature-effect">
                   <strong>Current Effect:</strong> {darkMode ? '🌙 Dark Mode Active' : '☀️ Light Mode Active'}
+                  {darkModeFlag && (
+                    <span>
+                      {' '}
+                      · Rollout: {darkModeFlag.rolloutPercentage ?? 0}% (for {darkModeFlag.evaluatedForUser || user.id})
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -142,6 +160,12 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
                 </p>
                 <div className="feature-effect">
                   <strong>Current Effect:</strong> {newCheckout ? '✨ New Express Checkout' : '📦 Classic Standard Checkout'}
+                  {newCheckoutFlag && (
+                    <span>
+                      {' '}
+                      · Rollout: {newCheckoutFlag.rolloutPercentage ?? 0}% (for {newCheckoutFlag.evaluatedForUser || user.id})
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -151,13 +175,13 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
           <div className="demo-guide-box">
             <div className="guide-title">
               <HelpCircle size={16} />
-              <span>How to test feature flag changes:</span>
+              <span>How to test percentage-based rollout:</span>
             </div>
             <ol className="guide-steps">
-              <li>Open the Rollout Platform Dashboard at <code>http://localhost:5000</code> or your dev URL.</li>
-              <li>Toggle the <code>dark-mode</code> or <code>new-checkout</code> feature flag status.</li>
-              <li>Click the <strong>[Refresh Features]</strong> button above.</li>
-              <li>Watch DemoStore instantly update its behavior without reloading the application!</li>
+              <li>Configure a flag rollout percentage in the Rollout Platform Dashboard.</li>
+              <li>Register and sign in with different DemoStore accounts.</li>
+              <li>Each account automatically evaluates flags using its immutable database user ID.</li>
+              <li>Click <strong>[Refresh Features]</strong> or wait for the 5-second poll to see updates!</li>
             </ol>
           </div>
         </div>

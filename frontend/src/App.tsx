@@ -1,15 +1,56 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useAuth } from './context/AuthContext';
 import { useFeatures } from './hooks/useFeatures';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
 import { CheckoutModal } from './components/CheckoutModal';
 import { DebugPanel } from './components/DebugPanel';
 import { WarningBanner } from './components/WarningBanner';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
 import { MOCK_PRODUCTS } from './data/mockProducts';
 import { Product } from './types/feature';
-import { ShoppingBag, Sparkles, Sliders, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ShoppingBag, Sparkles, Sliders, ShieldCheck } from 'lucide-react';
+
+type RoutePath = '/' | '/login' | '/register';
+
+function normalizePath(pathname: string): RoutePath {
+  if (pathname === '/login') return '/login';
+  if (pathname === '/register') return '/register';
+  return '/';
+}
 
 export function App() {
+  const { user, token, isInitializing, logout } = useAuth();
+  const [route, setRoute] = useState<RoutePath>(() => normalizePath(window.location.pathname));
+
+  const navigate = useCallback((nextPath: RoutePath, replace = false) => {
+    if (window.location.pathname !== nextPath) {
+      if (replace) {
+        window.history.replaceState(null, '', nextPath);
+      } else {
+        window.history.pushState(null, '', nextPath);
+      }
+    }
+    setRoute(nextPath);
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setRoute(normalizePath(window.location.pathname));
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Route protection redirects
+  useEffect(() => {
+    if (isInitializing) return;
+    if (!user && route === '/') {
+      navigate('/login', true);
+    } else if (user && (route === '/login' || route === '/register')) {
+      navigate('/', true);
+    }
+  }, [isInitializing, user, route, navigate]);
+
   const {
     features,
     environment,
@@ -19,25 +60,23 @@ export function App() {
     lastFetched,
     getFeature,
     refreshFeatures,
-  } = useFeatures();
+  } = useFeatures(user, token);
 
-  // Evaluate feature flags safely
-  const darkMode = getFeature('dark-mode', false);
-  const newCheckout = getFeature('new-checkout', false);
-  const discount30 = getFeature('discount-30', false);
-  // Cart & UI state
+  const darkMode = user ? getFeature('dark-mode', false) : false;
+  const newCheckout = user ? getFeature('new-checkout', false) : false;
+  const discount30 = user ? getFeature('discount-30', false) : false;
+
   const [cart, setCart] = useState<Product[]>([]);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isDebugOpen, setIsDebugOpen] = useState(false);
 
-  // Toggle dark mode class on document element
   useEffect(() => {
-    if (darkMode) {
+    if (user && darkMode) {
       document.body.classList.add('dark-theme');
     } else {
       document.body.classList.remove('dark-theme');
     }
-  }, [darkMode]);
+  }, [user, darkMode]);
 
   const handleAddToCart = (product: Product) => {
     setCart((prev) => {
@@ -53,12 +92,35 @@ export function App() {
     setCart([]);
   };
 
+  const handleLogout = async () => {
+    setIsDebugOpen(false);
+    setIsCheckoutOpen(false);
+    setCart([]);
+    await logout();
+    navigate('/login', true);
+  };
+
+  if (isInitializing) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card" style={{ textAlign: 'center' }}>
+          <p>Loading DemoStore session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    if (route === '/register') {
+      return <RegisterPage onNavigateLogin={() => navigate('/login')} />;
+    }
+    return <LoginPage onNavigateRegister={() => navigate('/register')} />;
+  }
+
   return (
     <div className={`app-container ${darkMode ? 'theme-dark' : 'theme-light'}`}>
-      {/* Warning banner if connection to SDK platform failed */}
       <WarningBanner error={error} onRefresh={refreshFeatures} isLoading={isLoading} />
 
-      {/* Main Navbar */}
       <Navbar
         cartCount={cart.length}
         onOpenCart={() => setIsCheckoutOpen(true)}
@@ -66,9 +128,10 @@ export function App() {
         darkMode={darkMode}
         isConnected={isConnected}
         environment={environment}
+        user={user}
+        onLogout={handleLogout}
       />
 
-      {/* Hero Banner Section */}
       <section className="hero-section">
         <div className="hero-container">
           <div className="hero-badge">
@@ -95,7 +158,6 @@ export function App() {
         </div>
       </section>
 
-      {/* Feature Flag Live Status Bar */}
       <section className="flag-demo-bar">
         <div className="flag-bar-container">
           <div className="flag-indicator">
@@ -118,7 +180,6 @@ export function App() {
         </div>
       </section>
 
-      {/* Product Catalog Section */}
       <main className="catalog-section" id="products">
         <div className="section-header">
           <h2>Featured Products</h2>
@@ -137,7 +198,6 @@ export function App() {
         </div>
       </main>
 
-      {/* Checkout Modal (Demonstrates new-checkout flag) */}
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
@@ -147,7 +207,6 @@ export function App() {
         onClearCart={handleClearCart}
       />
 
-      {/* Developer Debug Panel */}
       <DebugPanel
         isOpen={isDebugOpen}
         onClose={() => setIsDebugOpen(false)}
@@ -155,14 +214,14 @@ export function App() {
         isConnected={isConnected}
         features={features}
         lastFetched={lastFetched}
-        onRefresh={refreshFeatures}
+        onRefresh={() => refreshFeatures()}
         isLoading={isLoading}
         error={error}
         darkMode={darkMode}
         newCheckout={newCheckout}
+        user={user}
       />
 
-      {/* Footer */}
       <footer className="footer">
         <div className="footer-container">
           <div className="footer-brand">

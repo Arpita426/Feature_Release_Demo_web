@@ -2,9 +2,14 @@ import { FeatureApiResponse } from '../types/feature';
 
 const DEMO_BACKEND_URL = 'http://localhost:5001/api';
 
-export async function fetchDemoFeatures(): Promise<FeatureApiResponse> {
+export async function fetchDemoFeatures(token: string): Promise<FeatureApiResponse> {
   try {
-    const response = await fetch(`${DEMO_BACKEND_URL}/features`);
+    const response = await fetch(`${DEMO_BACKEND_URL}/features`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: 'no-store',
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }

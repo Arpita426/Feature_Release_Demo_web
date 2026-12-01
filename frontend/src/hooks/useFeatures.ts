@@ -1,23 +1,35 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { FeatureFlag, FeatureApiResponse } from '../types/feature';
+import { AuthUser } from '../types/auth';
 import { fetchDemoFeatures } from '../services/featureApi';
 
-export function useFeatures() {
+export function useFeatures(user: AuthUser | null, token: string | null) {
   const [features, setFeatures] = useState<FeatureFlag[]>([]);
   const [environment, setEnvironment] = useState<string>('Loading...');
   const [isConnected, setIsConnected] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastFetched, setLastFetched] = useState<Date | null>(null);
 
   const isFetchingRef = useRef(false);
+  const requestSeqRef = useRef(0);
+
   const refreshFeatures = useCallback(async () => {
-    // Prevent overlapping requests
+    if (!user || !token) {
+      setFeatures([]);
+      setIsConnected(false);
+      setError(null);
+      return;
+    }
+
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
+    const seq = ++requestSeqRef.current;
     setIsLoading(true);
+
     try {
-      const data: FeatureApiResponse = await fetchDemoFeatures();
+      const data: FeatureApiResponse = await fetchDemoFeatures(token);
+      if (seq !== requestSeqRef.current) return;
       setLastFetched(new Date(data.fetchedAt || Date.now()));
       if (data.status === 'connected') {
         setIsConnected(true);
@@ -31,25 +43,33 @@ export function useFeatures() {
         setError(data.error || 'Feature flags service unavailable. Using safe defaults.');
       }
     } catch (err) {
-      // Gracefully handle network or unexpected errors
+      if (seq !== requestSeqRef.current) return;
       setIsConnected(false);
       setError((err as Error).message || 'Unexpected error while fetching features');
     } finally {
-      setIsLoading(false);
-      isFetchingRef.current = false;
+      if (seq === requestSeqRef.current) {
+        setIsLoading(false);
+        isFetchingRef.current = false;
+      }
     }
-  }, []);
+  }, [user, token]);
 
   useEffect(() => {
-    // Initial fetch
-    refreshFeatures();
-    // Set up polling every 5 seconds
+    if (!user || !token) {
+      requestSeqRef.current++;
+      isFetchingRef.current = false;
+      setFeatures([]);
+      setIsConnected(false);
+      setError(null);
+      return;
+    }
+
+    void refreshFeatures();
     const intervalId = setInterval(() => {
-      refreshFeatures();
+      void refreshFeatures();
     }, 5000);
-    // Cleanup on unmount
     return () => clearInterval(intervalId);
-  }, [refreshFeatures]);
+  }, [user, token, refreshFeatures]);
 
   /**
    * Safe helper to evaluate feature flag state.
@@ -66,6 +86,7 @@ export function useFeatures() {
   );
 
   return {
+    userId: user?.id ?? '',
     features,
     environment,
     isConnected,

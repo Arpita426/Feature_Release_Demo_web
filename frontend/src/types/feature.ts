@@ -5,6 +5,7 @@ export interface FeatureFlag {
   killSwitch?: boolean;
   targetingRules?: Record<string, any>;
   variables?: Record<string, any>;
+  evaluatedForUser?: string;
 }
 
 export interface FeatureApiResponse {

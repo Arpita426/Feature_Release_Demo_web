@@ -1,5 +1,6 @@
 import React from 'react';
-import { ShoppingBag, Sliders, Moon, Sun, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { ShoppingBag, Sliders, Moon, Sun, LogOut, User } from 'lucide-react';
+import { AuthUser } from '../types/auth';
 
 interface NavbarProps {
   cartCount: number;
@@ -8,6 +9,8 @@ interface NavbarProps {
   darkMode: boolean;
   isConnected: boolean;
   environment: string;
+  user: AuthUser;
+  onLogout: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -17,6 +20,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   darkMode,
   isConnected,
   environment,
+  user,
+  onLogout,
 }) => {
   return (
     <header className="navbar">
@@ -55,6 +60,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>{darkMode ? 'Dark Theme' : 'Light Theme'}</span>
           </div>
 
+          {/* Authenticated User Pill */}
+          <div className="user-pill" title={`Signed in as ${user.email} (ID: ${user.id})`}>
+            <User size={15} />
+            <span>{user.fullName}</span>
+          </div>
+
           {/* Cart Button */}
           <button className="cart-btn" onClick={onOpenCart}>
             <ShoppingBag size={18} />
@@ -66,6 +77,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button className="debug-toggle-btn" onClick={onOpenDebug} title="Open Feature Flags Control Panel">
             <Sliders size={18} />
             <span className="debug-btn-text">Feature Flags</span>
+          </button>
+
+          {/* Logout Button */}
+          <button className="logout-btn" onClick={onLogout} title="Sign out">
+            <LogOut size={16} />
+            <span>Logout</span>
           </button>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { config } from '../config/env.js';
  * Fetches feature flag configurations from the Smart Feature Release Management platform.
  * Keeps SDK Key strictly on backend.
  */
-export async function fetchFeaturesFromRollout() {
+export async function fetchFeaturesFromRollout(userId) {
     const fetchedAt = new Date().toISOString();
     // 1. SDK key missing check
     if (!config.rolloutSdkKey || config.rolloutSdkKey.trim() === '') {
@@ -22,6 +22,7 @@ export async function fetchFeaturesFromRollout() {
                 Authorization: `Bearer ${config.rolloutSdkKey.trim()}`,
                 'Content-Type': 'application/json',
             },
+            params: userId ? { userId } : undefined,
             timeout: 5000,
         });
         if (response.data && response.data.success && response.data.data) {

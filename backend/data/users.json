@@ -1,0 +1,18 @@
+{
+  "users": [
+    {
+      "id": "9c360292-cc53-4b4a-9aaa-6b578b2f153b",
+      "fullName": "arpita",
+      "email": "b@b.com",
+      "passwordHash": "6d45ccc8199b0e6b35d7d8491e30ed9a:e18162e03f5989dad0a2c0f4a5bd2e0c87036c84d2d06e9dc3102d4dad54194db377a759ea3bc6216c5ed603b7d6f79e9796236b6ffb88e2ee038f58bd41dcbe",
+      "createdAt": "2026-11-30T18:09:13.016Z"
+    },
+    {
+      "id": "d26b4fa5-8182-4022-98da-2ea7f4773f9c",
+      "fullName": "ccc",
+      "email": "c@c.com",
+      "passwordHash": "5697c0191cd4f927ad75204d0d7952cf:216803756530946d7f1a3d8a4728ab10b466f504e66ce96792007543a1bba5ea6f0016a6ba0204e0370d974c250fcdaf4770efe739caed2eaf3f7124ae06096c",
+      "createdAt": "2026-11-30T18:09:44.234Z"
+    }
+  ]
+}
